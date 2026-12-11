@@ -127,20 +127,22 @@ reset-all
 correct-score: Correct: {count} / {total} ({pct}%)
 incorrect-score: Incorrect: {count} / {total} ({pct}%)
 unanswered-score: Unanswered: {count} / {total} ({pct}%)
+answered-score: Answered: {count} / {total} ({pct}%)
 ```
 ````
 
 | Flag | Meaning |
 | --- | --- |
 | `live-update: true` or `false` | Not shown. Default `true`: scores refresh as answers change. `false` keeps the scores until **Update**. |
-| `include-unanswered: true` or `false` | Not shown. Default `true`. When `false`, the correct and incorrect totals count answered questions only. The unanswered total is always every question in the note. |
+| `include-unanswered: true` or `false` | Not shown. Default `true`. When `false`, the correct and incorrect totals count answered questions only. The unanswered and answered totals always use every question in the note. |
 | `check-answered` | Check questions that already have a selection |
 | `check-all` | Check every question. An empty selection becomes Unanswered. |
 | `show-hide-all` | Show every answer, or hide them if any answer panel is open |
 | `reset-all` | Reset every question |
-| `correct-score` | Correct count. `{count}` is the numerator, `{total}` is the denominator, and `{pct}` is the percent with at most two decimals. `{x}` and `{y}` are older names for `{count}` and `{total}`. |
+| `correct-score` | Correct count. `{count}` is the numerator, `{total}` is the denominator, and `{pct}` is the percent with at most two decimals. |
 | `incorrect-score` | Incorrect count, with the same tokens |
 | `unanswered-score` | Unanswered count. `{total}` is always the number of questions. |
+| `answered-score` | Answered count, whether the selection is correct or incorrect. `{total}` is always the number of questions. |
 
 Action buttons sit on one wrapping row, then the score lines. Scores come from the current selections, not from whether Check was pressed. The buttons always run immediately. Only the score lines wait when live update is off.
 

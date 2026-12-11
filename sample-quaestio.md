@@ -152,6 +152,7 @@ reset-all
 correct-score: Correct: {count} / {total} ({pct}%)
 incorrect-score: Incorrect: {count} / {total} ({pct}%)
 unanswered-score: Unanswered: {count} / {total} ({pct}%)
+answered-score: Answered: {count} / {total} ({pct}%)
 ```
 
 ```quaestio-dashboard

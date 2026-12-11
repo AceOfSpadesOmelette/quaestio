@@ -1,6 +1,10 @@
 export type DashboardAction = "check-answered" | "check-all" | "show-hide-all" | "reset-all";
 
-export type ScoreKind = "correct-score" | "incorrect-score" | "unanswered-score";
+export type ScoreKind =
+	| "correct-score"
+	| "incorrect-score"
+	| "unanswered-score"
+	| "answered-score";
 
 export type DashboardItem =
 	| { kind: DashboardAction }
@@ -8,7 +12,7 @@ export type DashboardItem =
 
 export interface DashboardSpec {
 	liveUpdate: boolean;
-	/** When false, correct/incorrect {total} excludes unanswered blocks. */
+	/** When false, correct/incorrect {total} excludes unanswered blocks. Answered and unanswered totals always use every question. */
 	includeUnanswered: boolean;
 	items: DashboardItem[];
 }
@@ -28,6 +32,7 @@ export const DEFAULT_SCORE_FORMATS: Record<ScoreKind, string> = {
 	"correct-score": "Correct: {count} / {total}",
 	"incorrect-score": "Incorrect: {count} / {total}",
 	"unanswered-score": "Unanswered: {count} / {total}",
+	"answered-score": "Answered: {count} / {total}",
 };
 
 function isScoreKind(value: string): value is ScoreKind {
@@ -36,6 +41,16 @@ function isScoreKind(value: string): value is ScoreKind {
 
 function isAction(value: string): value is DashboardAction {
 	return ACTIONS.has(value as DashboardAction);
+}
+
+/** `{x}` and `{y}` are no longer accepted. `{count}`, `{total}`, and `{pct}` are. */
+function obsoleteScoreTokens(format: string): string | null {
+	const found: string[] = [];
+	if (format.includes("{x}")) found.push("{x}");
+	if (format.includes("{y}")) found.push("{y}");
+	if (found.length === 0) return null;
+	const label = found.length === 1 ? "token" : "tokens";
+	return `Obsolete ${label} ${found.join(" and ")}. Use {count} and {total}.`;
 }
 
 /**
@@ -90,10 +105,12 @@ export function parseDashboard(source: string): DashboardParseResult {
 		}
 
 		if (isScoreKind(key)) {
-			items.push({
-				kind: key,
-				format: value || DEFAULT_SCORE_FORMATS[key],
-			});
+			const format = value || DEFAULT_SCORE_FORMATS[key];
+			const obsolete = obsoleteScoreTokens(format);
+			if (obsolete) {
+				return { ok: false, error: obsolete };
+			}
+			items.push({ kind: key, format });
 			continue;
 		}
 

@@ -20,27 +20,25 @@ export function formatScoreLine(
 	counts: ScoreCounts,
 	includeUnanswered = true,
 ): string {
-	const x =
+	const countNum =
 		kind === "correct-score"
 			? counts.correct
 			: kind === "incorrect-score"
 				? counts.incorrect
-				: counts.unanswered;
-	const y =
-		kind === "unanswered-score" || includeUnanswered
+				: kind === "answered-score"
+					? counts.correct + counts.incorrect
+					: counts.unanswered;
+	const totalNum =
+		kind === "unanswered-score" || kind === "answered-score" || includeUnanswered
 			? counts.total
 			: counts.correct + counts.incorrect;
-	const percent = y === 0 ? 0 : (x / y) * 100;
-	const count = String(x);
-	const total = String(y);
+	const percent = totalNum === 0 ? 0 : (countNum / totalNum) * 100;
+	const count = String(countNum);
+	const total = String(totalNum);
 	return format
 		.split("{count}")
 		.join(count)
 		.split("{total}")
-		.join(total)
-		.split("{x}")
-		.join(count)
-		.split("{y}")
 		.join(total)
 		.split("{pct}")
 		.join(formatPercent(percent));

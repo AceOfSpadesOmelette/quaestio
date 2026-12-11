@@ -49,7 +49,25 @@ incorrect-score
 		expect(parseDashboard("check-all\ncheck-all").ok).toBe(false);
 		expect(parseDashboard("live-update: maybe").ok).toBe(false);
 		expect(parseDashboard("include-unanswered: maybe").ok).toBe(false);
-		expect(parseDashboard("total-score: Total: {y}").ok).toBe(false);
+		expect(parseDashboard("total-score: Total: {count}").ok).toBe(false);
+	});
+
+	it("reads answered-score and rejects obsolete {x} and {y} tokens", () => {
+		const parsed = parseDashboard("answered-score");
+		expect(parsed.ok).toBe(true);
+		if (!parsed.ok) return;
+		expect(parsed.spec.items[0]).toMatchObject({
+			kind: "answered-score",
+			format: "Answered: {count} / {total}",
+		});
+		expect(parseDashboard("correct-score: Correct: {x} / {y}")).toEqual({
+			ok: false,
+			error: "Obsolete tokens {x} and {y}. Use {count} and {total}.",
+		});
+		expect(parseDashboard("incorrect-score: Wrong: {x}")).toEqual({
+			ok: false,
+			error: "Obsolete token {x}. Use {count} and {total}.",
+		});
 	});
 });
 
@@ -67,11 +85,8 @@ describe("score formatting", () => {
 		expect(formatScoreLine("Unanswered: {count} / {total}", "unanswered-score", MIXED)).toBe(
 			"Unanswered: 1 / 3",
 		);
-	});
-
-	it("still expands legacy {x} and {y} tokens", () => {
-		expect(formatScoreLine("Correct: {x} / {y} ({pct}%)", "correct-score", MIXED)).toBe(
-			"Correct: 1 / 3 (33.33%)",
+		expect(formatScoreLine("Answered: {count} / {total} ({pct}%)", "answered-score", MIXED)).toBe(
+			"Answered: 2 / 3 (66.67%)",
 		);
 	});
 
@@ -85,13 +100,17 @@ describe("score formatting", () => {
 		expect(formatScoreLine("Unanswered: {count} / {total}", "unanswered-score", MIXED, false)).toBe(
 			"Unanswered: 1 / 3",
 		);
+		expect(formatScoreLine("Answered: {count} / {total} ({pct}%)", "answered-score", MIXED, false)).toBe(
+			"Answered: 2 / 3 (66.67%)",
+		);
 	});
 
 	it("uses zero when there are no questions", () => {
 		const empty: ScoreCounts = { correct: 0, incorrect: 0, unanswered: 0, total: 0 };
 		expect(formatScoreLine("{count}/{total} {pct}", "correct-score", empty)).toBe("0/0 0");
-		expect(formatScoreLine("{x}/{y} {pct}", "correct-score", empty, false)).toBe("0/0 0");
+		expect(formatScoreLine("{count}/{total} {pct}", "correct-score", empty, false)).toBe("0/0 0");
 		expect(formatScoreLine("{pct}", "unanswered-score", empty)).toBe("0");
+		expect(formatScoreLine("{count}/{total}", "answered-score", empty)).toBe("0/0");
 	});
 });
 
