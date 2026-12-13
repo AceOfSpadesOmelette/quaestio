@@ -1,5 +1,10 @@
 import type { App, MarkdownPostProcessorContext } from "obsidian";
 import { MarkdownRenderChild, MarkdownRenderer } from "obsidian";
+import {
+	classifyOptionPress,
+	hasTextSelectionIn,
+	shouldToggleOnLabelClick,
+} from "./option-gesture";
 import { gradeSelection, parseQuaestio } from "./parse-quaestio";
 import { persistSelections } from "./persist";
 import { quaestioBlockKey, type LiveGrade, type NoteScoreSnapshot } from "./score-note";
@@ -7,6 +12,9 @@ import type { GradeResult, QuaestioQuestion } from "./types";
 
 /** Idle flush after the user stops interacting with a block. */
 const IDLE_PERSIST_MS = 1500;
+
+/** Unique ids for options `aria-labelledby` (avoids Obsidian aria-label tooltips). */
+let optionsLabelSeq = 0;
 
 /** Active widgets keyed by their root element (same-el re-renders). */
 const widgetRegistry = new WeakMap<HTMLElement, QuaestioWidget>();
@@ -146,6 +154,7 @@ export async function flushAllQuaestioSelections(): Promise<void> {
 /**
  * Document-capture pointerdown: run before CodeMirror so the first press
  * toggles the option. Does not call preventDefault (that would cancel click).
+ * Presses on the answer label wait for click so a drag can select text.
  */
 export function onQuaestioPointerDown(ev: PointerEvent): void {
 	// Primary pointer only (left mouse / main touch)
@@ -163,9 +172,9 @@ export function onQuaestioPointerDown(ev: PointerEvent): void {
 	const option = target.closest(".quaestio-option");
 	if (option instanceof HTMLElement && block.contains(option)) {
 		ev.stopPropagation();
-		if (option.classList.contains("is-locked") || widget.isChoicesLocked()) {
-			return;
-		}
+		const locked = option.classList.contains("is-locked") || widget.isChoicesLocked();
+		const action = classifyOptionPress(target, locked);
+		if (action !== "toggle-now") return;
 		const index = Number(option.dataset.index ?? "0");
 		if (Number.isFinite(index) && index >= 1) {
 			widget.handleOption(index);
@@ -195,17 +204,47 @@ export function onQuaestioPointerDown(ev: PointerEvent): void {
 }
 
 /**
- * Bubble-phase click stop so leftover clicks do not place a cursor in LP
- * after a successful pointerdown toggle.
+ * Bubble-phase click: finish label toggles, or stop leftover clicks from
+ * placing a Live Preview cursor after a pointerdown toggle.
  */
 export function onQuaestioClick(ev: MouseEvent): void {
 	const target = ev.target;
 	if (!(target instanceof Element)) return;
-	if (!target.closest(".quaestio-block")) return;
-	if (
-		target.closest(".quaestio-option") ||
-		target.closest(".quaestio-btn")
-	) {
+
+	const block = target.closest(".quaestio-block");
+	if (!(block instanceof HTMLElement)) return;
+
+	const option = target.closest(".quaestio-option");
+	if (option instanceof HTMLElement && block.contains(option)) {
+		const widget = widgetRegistry.get(block);
+		const selecting = hasTextSelectionIn(option, window.getSelection());
+		if (selecting) {
+			ev.stopPropagation();
+			return;
+		}
+
+		if (
+			widget &&
+			widget.isLive() &&
+			target.closest(".quaestio-option-label") &&
+			shouldToggleOnLabelClick(option, window.getSelection())
+		) {
+			const locked = option.classList.contains("is-locked") || widget.isChoicesLocked();
+			if (!locked) {
+				const index = Number(option.dataset.index ?? "0");
+				if (Number.isFinite(index) && index >= 1) {
+					widget.handleOption(index);
+				}
+			}
+		}
+
+		ev.preventDefault();
+		ev.stopPropagation();
+		return;
+	}
+
+	const btn = target.closest(".quaestio-btn");
+	if (btn instanceof HTMLElement && block.contains(btn)) {
 		ev.preventDefault();
 		ev.stopPropagation();
 	}
@@ -400,12 +439,18 @@ class QuaestioWidget extends MarkdownRenderChild {
 		const title = this.root.createDiv( { cls: "quaestio-title" });
 		const stem = this.root.createDiv( { cls: "quaestio-stem" });
 
+		const optionsLabelId = `quaestio-options-label-${optionsLabelSeq++}`;
 		const optionsWrap = this.root.createDiv( {
 			cls: "quaestio-options",
 			attr: {
 				role: this.multi ? "group" : "radiogroup",
-				"aria-label": "Answer choices",
+				"aria-labelledby": optionsLabelId,
 			},
+		});
+		optionsWrap.createSpan({
+			cls: "quaestio-visually-hidden",
+			attr: { id: optionsLabelId },
+			text: "Answer choices",
 		});
 
 		for (const opt of this.question.options) {

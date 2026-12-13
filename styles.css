@@ -93,7 +93,6 @@ button.quaestio-option,
 
 .quaestio-option.is-locked {
 	cursor: default;
-	pointer-events: none;
 }
 
 .quaestio-option.is-locked:hover {
@@ -131,6 +130,20 @@ button.quaestio-option,
 	border: 2px solid var(--text-muted);
 	background: transparent;
 	box-sizing: border-box;
+	user-select: none;
+	-webkit-user-select: none;
+}
+
+.quaestio-visually-hidden {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	padding: 0;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
 }
 
 .quaestio-option.is-selected .quaestio-option-marker,
@@ -151,6 +164,16 @@ button.quaestio-option,
 	overflow-wrap: break-word;
 	word-wrap: break-word;
 	word-break: break-word;
+	user-select: text;
+	-webkit-user-select: text;
+	cursor: text;
+}
+
+.markdown-preview-view .quaestio-option-label *,
+.markdown-source-view .quaestio-option-label * {
+	user-select: text;
+	-webkit-user-select: text;
+	cursor: text;
 }
 
 .markdown-preview-view .quaestio-option-label p,
