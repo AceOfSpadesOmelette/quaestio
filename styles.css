@@ -120,6 +120,23 @@ button.quaestio-option,
 	border-style: dashed;
 }
 
+/* Locked hover must not replace the check/reveal colors while selecting text. */
+.quaestio-option.is-locked.is-correct:hover {
+	border-color: var(--color-green, #4caf50);
+	background: color-mix(in srgb, var(--color-green, #4caf50) 12%, transparent);
+}
+
+.quaestio-option.is-locked.is-incorrect:hover {
+	border-color: var(--color-red, #e74c3c);
+	background: color-mix(in srgb, var(--color-red, #e74c3c) 12%, transparent);
+}
+
+.quaestio-option.is-locked.is-missed:hover {
+	border-color: var(--color-green, #4caf50);
+	border-style: dashed;
+	background: var(--background-primary);
+}
+
 .quaestio-option-marker {
 	flex: 0 0 auto;
 	display: inline-block;
